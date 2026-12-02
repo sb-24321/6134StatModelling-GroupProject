@@ -14,7 +14,9 @@ In the end, we removed all interactions as were left with:
 To find the model, we performed all-subset regression to fit all potential models and then
 we ranked by AIC. The model below is the model with the lowest AIC:
 
+$$
 MinutesPlayed_{ij} = \beta_0 + \beta_1 TrainingLoad_{ij} + \beta_2 Age_{ij} + \beta_3 Position_{ij} + u_j + \epsilon_{ij}
+$$
 
 where i represents the individual player, j represents the team, u_j represents the 
 team-level random intercept and \epsilon_{ij} represents the residual error.
