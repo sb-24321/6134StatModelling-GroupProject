@@ -33,7 +33,8 @@ This directory contain all the code created for this project.
 ```text
 code/
 ├── tasks/               # contains all the important code organised in weekly tasks.
-└── modeller/            # an experimental package aimed to streamline programming.
+├── run_all.R            # runs all the code in `tasks`.
+└── old_code/            # old scripts that are not of use anymore, but kept for evidence.
 ```
 
 ### data/
