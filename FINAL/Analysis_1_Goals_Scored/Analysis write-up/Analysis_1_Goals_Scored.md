@@ -1,263 +1,481 @@
-# MTH6134 Statistical Modelling II
+# MTH6134 Group Project — Question 1: Goals Scored
 
-# Question 1: Factors Associated with Goals Scored by Ashford United
+**Detailed working analysis summary**
 
-## 1. Research Objective
+**Research question:** How do venue (home/away) and opponent rank affect the number of goals scored by Ashford?
 
-This analysis investigates whether the number of goals scored by Ashford United is associated with match venue (home or away) and the final league rank of the opponent.
+> **Purpose of this document:** This is a detailed working record of the Question 1 analysis. It is not the final group report. It preserves the statistical methods, model-selection decisions, numerical results, interpretations, diagnostic findings and limitations so that the relevant material can later be selected and condensed for the final report.
 
-The response variable is the number of goals scored by Ashford United in each match. The explanatory variables are venue and opponent rank. All 46 matches are included in the primary analysis.
+---
 
-The aim is to quantify the associations between these explanatory variables and Ashford's expected number of goals, while assessing whether the selected model provides an adequate description of the observed data.
+## 1. Aim and research question
 
-## 2. Choice of Statistical Model
+The aim of this analysis is to investigate how Ashford United's number of goals scored is associated with the venue of a match (home or away) and the rank of the opposing team.
 
-The response variable, goals scored, is a count that takes non-negative integer values. A Poisson generalised linear model (GLM) is therefore an appropriate starting point. The Poisson model represents the expected count as a function of explanatory variables and, with a log link, ensures that fitted expected counts are positive.
+The analysis considers three main questions:
 
-The Poisson regression model used is:
+1. Is opponent rank associated with the number of goals scored?
+2. Is there an association between playing at home and the number of goals scored?
+3. Does the relationship between opponent rank and goals scored differ between home and away matches?
 
-$$
-Y_i \sim \operatorname{Poisson}(\mu_i)
-$$
+We also assess whether the selected model provides an adequate description of the observed data and investigate the influence of unusual observations.
 
-$$
-\log(\mu_i) = \beta_0 + \beta_1(\text{opponent rank}_i) + \beta_2(\text{home}_i)
-$$
+## 2. Data and exploratory analysis
 
-where $Y_i$ is the number of goals scored by Ashford in match $i$, and $\mu_i$ is the expected number of goals in that match.
+### 2.1 Dataset
 
-Away matches are the reference category for venue. Consequently, the venue coefficient compares home matches with away matches while holding opponent rank constant.
+The analysis uses `ashford_matches.csv`, containing **46 matches** played by Ashford United during the fictional 2023/24 Midland Premier League season. Each row represents one match.
 
-The Poisson model assumes that the conditional mean and variance are equal. This assumption, alongside the adequacy of the fitted model more generally, is considered through goodness-of-fit and dispersion checks.
+The variables used are:
 
-## 3. Exploratory Findings Relevant to the Model
+| Variable | Description | Role |
+|---|---|---|
+| `goals_scored` | Number of goals scored by Ashford in a match | Response |
+| `home_away` | Whether Ashford played at home or away | Explanatory variable |
+| `opponent_rank` | Final league position of the opposing team | Explanatory variable |
 
-The analysis included 46 matches, comprising 23 home matches and 23 away matches. There were no missing values in the variables used in the model. The goals-scored variable contained non-negative whole-number observations, as required for a count response.
+There are **23 home matches and 23 away matches**. The required variables contain no missing values.
+
+For opponent rank, **1 represents the strongest team**, with larger numerical values representing lower-ranked teams. Therefore, a positive association with opponent rank means Ashford tended to score more goals against lower-ranked opponents.
+
+### 2.2 Distribution of goals scored
 
 Across all 46 matches:
 
-- Mean goals scored: 1.304.
-- Variance of goals scored: 1.994.
-- 0 goals: 14 matches.
-- 1 goal: 15 matches.
-- 2 goals: 11 matches.
-- 3 goals: 5 matches.
-- 8 goals: 1 match.
+- Mean goals scored: **1.304**
+- Variance of goals scored: **1.994**
+- Matches with 0 goals: **14**
+- Matches with 1 goal: **15**
+- Matches with 2 goals: **11**
+- Matches with 3 goals: **5**
+- Matches with 8 goals: **1**
 
-The sample variance is greater than the sample mean. This provides a reason to check for possible overdispersion after fitting the Poisson model, although it is not sufficient by itself to establish that the Poisson model is unsuitable.
+The variance exceeds the mean, which makes it important to assess whether the Poisson model's variance assumptions are reasonable.
 
-The mean number of goals scored was 1.739 at home and 0.870 away. This descriptive difference suggests that venue may be relevant, although the comparison does not adjust for differences in opponent rank. The regression analysis considers venue and opponent rank together.
+The average number of goals scored was:
 
-The match with eight goals is unusual relative to the other observed scores and is investigated further in the influence and sensitivity analyses.
+| Venue | Number of matches | Mean goals scored |
+|---|---:|---:|
+| Home | 23 | **1.739** |
+| Away | 23 | **0.870** |
 
-## 4. Candidate Models and Model Selection
+This descriptive comparison suggests that Ashford scored more goals at home. However, it does not account for differences in opponent rank, so the regression analysis is needed to assess the venue association while controlling for opponent rank.
 
-Four Poisson regression models were fitted to the 46 matches:
+One match stands out: Ashford scored **8 goals** in a home match against an opponent ranked 24th. This observation is investigated further in the influence and sensitivity analyses.
 
-| Model | Formula | Purpose |
-|------------------------|------------------------|------------------------|
-| M0 | `goals_scored ~ 1` | Intercept-only baseline |
-| M1 | `goals_scored ~ opponent_rank` | Adds opponent rank |
-| M2 | `goals_scored ~ opponent_rank + home_away` | Adds venue as an additive effect |
-| M3 | `goals_scored ~ opponent_rank * home_away` | Allows the opponent-rank association to differ by venue |
+### 2.3 Exploratory figure
 
-The models were compared using the Akaike Information Criterion (AIC), with lower AIC indicating a preferable balance between model fit and complexity. Likelihood ratio tests (LRTs) were also used for comparisons between nested models.
+The current script produces one combined exploratory figure:
 
-### 4.1 AIC Comparison
+- `exploratory_analysis.png`
 
-| Model                       |         AIC |
-|-----------------------------|------------:|
-| M0: Intercept only          |     144.492 |
-| M1: Opponent rank           |     138.229 |
-| M2: Opponent rank and venue | **133.433** |
-| M3: Interaction             |     135.072 |
+It contains two panels:
 
-M2 had the lowest AIC. Adding opponent rank to the intercept-only model reduced AIC, and adding venue reduced it further. Adding an interaction between opponent rank and venue increased AIC relative to M2, so the more complex interaction model was not preferred by this criterion.
+1. Goals scored by venue.
+2. Goals scored against opponent rank.
 
-### 4.2 Likelihood Ratio Tests
+The panels use the same goals-scored axis to make comparisons easier. The opponent-rank axis is labelled to clarify that rank 1 represents the strongest opponent.
 
-| Comparison | Deviance reduction | p-value | Conclusion |
-|-----------------|------------------:|------------------:|-----------------|
-| M0 vs M1 | 8.263 | 0.0040 | Opponent rank improves the model compared with the intercept-only model. |
-| M1 vs M2 | 6.796 | 0.0091 | Adding venue improves the model after accounting for opponent rank. |
-| M2 vs M3 | 0.361 | 0.5479 | There is no evidence that the interaction improves the additive model. |
+This combined figure replaces the two separate exploratory plots used in an earlier version of the analysis.
 
-The LRTs support adding opponent rank and then venue. The interaction term is not supported: the test comparing M2 and M3 gives $p=0.548$.
+## 3. Statistical methods
 
-Together with the AIC comparison, this supports retaining the simpler additive model, M2.
+### 3.1 Choice of model
 
-The selected primary model is therefore:
+The response variable, `goals_scored`, is a non-negative count. We therefore use a **generalised linear model (GLM)** with:
 
-``` r
+- **Response distribution:** Poisson.
+- **Link function:** Logarithmic.
+- **Linear predictor:** Opponent rank and venue.
+
+The Poisson model is appropriate as a starting point for modelling count data. The log link ensures that fitted expected numbers of goals are positive.
+
+Let \(Y_i\) represent the number of goals scored by Ashford in match \(i\). The selected model is:
+
+\[
+Y_i \sim \operatorname{Poisson}(\mu_i)
+\]
+
+\[
+\log(\mu_i)
+=
+\beta_0+\beta_1(\text{opponent rank}_i)
++\beta_2(\text{home}_i)
+\]
+
+Here, Away is the reference category for venue. The coefficient for Home therefore represents the difference between home and away matches, holding opponent rank constant.
+
+### 3.2 Candidate models
+
+Four candidate models were fitted to all 46 matches.
+
+| Model | Formula | Description |
+|---|---|---|
+| M0 | `goals_scored ~ 1` | Intercept-only model |
+| M1 | `goals_scored ~ opponent_rank` | Opponent rank only |
+| M2 | `goals_scored ~ opponent_rank + home_away` | Additive effects of rank and venue |
+| M3 | `goals_scored ~ opponent_rank * home_away` | Includes the rank-by-venue interaction |
+
+The models were compared using:
+
+- **Likelihood ratio tests (LRTs):** to assess whether adding explanatory terms significantly improved model fit.
+- **Akaike's Information Criterion (AIC):** to compare relative model fit while accounting for model complexity.
+
+A **5% significance level** was used for hypothesis testing.
+
+The interaction model was included to investigate whether the association between opponent rank and expected goals differed according to venue.
+
+### 3.3 Model assessment
+
+The selected model was assessed using:
+
+- Residual deviance relative to residual degrees of freedom.
+- An approximate chi-squared goodness-of-fit test.
+- Pearson dispersion.
+- Residual diagnostic plots.
+- Influence measures, including Cook's distance, leverage and standardised residuals.
+
+Additional checks were conducted:
+
+- A quasi-Poisson model was fitted to assess whether allowing the variance to be a multiple of the mean materially changed the standard errors.
+- A quadratic opponent-rank term was investigated to check for possible curvature.
+- A sensitivity analysis excluded Match 8 to assess how strongly the main findings depended on this observation.
+
+These additional analyses are supplementary checks. The primary analysis remains based on all 46 matches.
+
+## 4. Model selection and results
+
+### 4.1 Model comparison
+
+The AIC values for the four candidate models were:
+
+| Model | Terms | AIC |
+|---|---|---:|
+| M0 | Intercept only | 144.492 |
+| M1 | Opponent rank | 138.229 |
+| M2 | Opponent rank + venue | **133.433** |
+| M3 | Opponent rank × venue | 135.072 |
+
+M2 had the lowest AIC and was therefore preferred among the four candidate models.
+
+The sequential likelihood ratio tests gave the following results:
+
+| Comparison | Change in deviance | p-value | Interpretation |
+|---|---:|---:|---|
+| M0 versus M1: add opponent rank | 8.263 | **0.0040** | Significant improvement |
+| M1 versus M2: add venue | 6.796 | **0.0091** | Significant improvement |
+| M2 versus M3: add interaction | 0.361 | 0.5479 | No significant improvement |
+
+At the 5% significance level, adding opponent rank significantly improved the intercept-only model. Adding venue also significantly improved the model containing opponent rank.
+
+However, adding the interaction did not significantly improve the additive model.
+
+There is therefore insufficient evidence that the association between opponent rank and expected goals differs between home and away matches. The simpler additive model, M2, was retained.
+
+**Selected model:**
+
+```r
 goals_scored ~ opponent_rank + home_away
 ```
 
-fitted using a Poisson distribution with a log link.
+### 4.2 Coefficient estimates and rate ratios
 
-## 5. Results from the Selected Model
+The selected model's estimated coefficients and exponentiated coefficients are:
 
-The estimated coefficients and exponentiated coefficients (rate ratios) are shown below. The confidence intervals are 95% Wald confidence intervals.
+| Term | Estimate | Standard error | Wald p-value | Rate ratio | 95% CI for rate ratio |
+|---|---:|---:|---:|---:|---:|
+| Intercept | -0.8988 | 0.3705 | 0.0153 | 0.407 | Not central to interpretation |
+| Opponent rank | 0.05435 | 0.01939 | 0.0051 | **1.056** | **1.016–1.097** |
+| Home (versus Away) | 0.6931 | 0.2739 | 0.0114 | **2.000** | **1.169–3.421** |
 
-| Term | Estimate | Standard error | p-value | Rate ratio | 95% CI for rate ratio |
-|------------|-----------:|-----------:|-----------:|-----------:|-----------:|
-| Intercept | -0.8988 | 0.3705 | 0.0153 | 0.407 | Not interpreted |
-| Opponent rank | 0.05435 | 0.01939 | 0.0051 | 1.0559 | 1.0165 to 1.0968 |
-| Home (reference: away) | 0.69315 | 0.27386 | 0.0114 | 2.000 | 1.1693 to 3.4209 |
+The exponentiated coefficients are rate ratios. They describe multiplicative changes in the expected number of goals, holding the other explanatory variable constant.
 
-### 5.1 Opponent Rank
+#### Opponent rank
 
-The estimated opponent-rank coefficient is positive (0.05435). Exponentiating this coefficient gives a rate ratio of 1.0559, with a 95% confidence interval from 1.0165 to 1.0968.
+The estimated rate ratio is **1.056**, with a 95% confidence interval of **1.016 to 1.097**.
 
-Holding venue constant, a one-place increase in the opponent's numerical league rank is associated with an estimated 5.6% increase in Ashford's expected number of goals.
+For each one-place increase in the opponent's numerical rank, the expected number of goals scored by Ashford is estimated to increase by approximately **5.6%**, holding venue constant.
 
-In this league, rank 1 represents the strongest team and rank 24 the weakest team. Therefore, a one-place increase in numerical rank represents facing a lower-ranked opponent. The result indicates that Ashford tended to score more goals against weaker opponents, after accounting for venue.
+Since a higher numerical rank represents a lower-ranked opponent, this suggests that Ashford tended to score more goals against lower-ranked teams.
 
-The confidence interval is entirely above 1, and the coefficient test gives $p=0.0051$, providing evidence of a positive association in this dataset.
+The confidence interval excludes 1, providing evidence of a positive association at the 5% level.
 
-### 5.2 Venue
+#### Venue
 
-The estimated home-venue coefficient is 0.69315. Its exponentiated value is 2.000, with a 95% confidence interval from 1.1693 to 3.4209.
+The estimated rate ratio for Home compared with Away is **2.000**, with a 95% confidence interval of **1.169 to 3.421**.
 
-Holding opponent rank constant, the model estimates that Ashford's expected number of goals at home was twice its expected number of goals away. The confidence interval is above 1, and the coefficient test gives $p=0.0114$, providing evidence of an association between playing at home and a higher expected goal count in these matches.
+Holding opponent rank constant, the model estimates that Ashford's expected number of goals was approximately **twice as high at home as away**.
 
-These are associations estimated from the observed matches. They should not be described as proof that playing at home or facing a particular opponent rank causes a change in goals scored.
+The confidence interval excludes 1, providing evidence of a positive association between playing at home and expected goals.
 
-### 5.3 Intercept
+#### Intercept
 
-The intercept represents the log expected goal count for an away match against an opponent with rank zero. Rank zero is outside the observed opponent-rank range, so the intercept has little direct practical interpretation and is not a focus of the substantive conclusions.
+The intercept represents the expected number of goals in an away match against an opponent with rank zero.
 
-## 6. Goodness of Fit and Dispersion
+Since rank zero is outside the observed ranking range, the intercept is not substantively meaningful on its own and does not need emphasis in the final report.
 
-For the selected model fitted to all 46 matches:
+### 4.3 Interpretation and critical consideration
 
-| Measure                                      | Result |
-|----------------------------------------------|-------:|
-| Residual deviance                            | 49.785 |
-| Residual degrees of freedom                  |     43 |
-| Residual deviance / degrees of freedom       |  1.158 |
-| Approximate deviance goodness-of-fit p-value |  0.221 |
-| Pearson dispersion estimate                  |  0.990 |
+Both opponent rank and venue have positive estimated associations with expected goals in the selected model.
 
-The deviance-based goodness-of-fit test gives $p=0.221$. At the 5% level, this does not provide evidence of lack of fit.
+The direction of these findings is plausible: Ashford may be expected to score more against lower-ranked opponents, while playing at home may be associated with higher scoring.
 
-The deviance-to-degrees-of-freedom ratio is approximately 1.16, while the Pearson dispersion estimate is approximately 0.99. These values do not indicate substantial overdispersion.
+However, these results describe associations within the observed matches. They do not establish that opponent rank or venue causes a change in the number of goals scored.
 
-A supplementary quasi-Poisson model was also fitted using the same explanatory variables. Its estimated standard errors were very similar to those from the Poisson model:
+The confidence intervals are also relatively wide, particularly for the home effect. This uncertainty should be considered when interpreting the estimated size of the associations.
 
-| Term          | Poisson SE | Quasi-Poisson SE |
-|---------------|-----------:|-----------------:|
-| Intercept     |    0.37052 |          0.36874 |
-| Opponent rank |    0.01939 |          0.01930 |
-| Home          |    0.27386 |          0.27254 |
+## 5. Goodness of fit and model diagnostics
 
-This comparison provides no indication that allowing a separate dispersion parameter materially changes the standard errors. The Poisson model is therefore retained as the primary model.
+### 5.1 Goodness of fit
 
-The goodness-of-fit p-value should be interpreted as a diagnostic check, not as proof that the model is correct. The residual plots and influence analysis are considered alongside it.
+For the selected additive Poisson model:
 
-## 7. Model Diagnostics
+| Statistic | Result |
+|---|---:|
+| Residual deviance | 49.785 |
+| Residual degrees of freedom | 43 |
+| Deviance dispersion | 1.158 |
+| Pearson dispersion | 0.990 |
+| Approximate chi-squared GOF p-value | 0.221 |
 
-The four-panel diagnostic plot was examined using deviance residuals, Pearson residuals, Cook's distance and residuals against leverage.
+The approximate goodness-of-fit test gives a p-value of **0.221**. At the 5% significance level, this does not provide evidence of a lack of fit.
 
-### 7.1 Residuals Against Fitted Values
+The Pearson dispersion statistic of **0.990** is close to 1. This provides no indication of substantial overdispersion relative to the Poisson model.
 
-The residual plots show the spread of residuals across the fitted expected goal counts. The points form bands and clusters, which is consistent with the response being a discrete count.
+The deviance dispersion is slightly above 1, at approximately 1.158, but does not by itself indicate a serious problem.
 
-There is no simple, smooth pattern that by itself establishes a major systematic failure. However, the large positive residual associated with the eight-goal match is conspicuous.
+### 5.2 Quasi-Poisson comparison
 
-### 7.2 Pearson Residuals
+A supplementary quasi-Poisson model was fitted to investigate whether allowing the variance to be a multiple of the mean materially affected the standard errors.
 
-The Pearson residual plot also identifies the eight-goal match as having a much larger positive residual than most other observations. This indicates that the model underpredicts the observed goal count for that match.
+The estimated quasi-Poisson dispersion was approximately **0.990**.
 
-### 7.3 Cook's Distance and Leverage
+The standard errors were almost identical:
 
-Cook's distance measures how much the fitted model is affected by an individual observation. Match 8 has a Cook's distance of approximately 0.639, substantially larger than the values for the other observations.
+| Term | Poisson SE | Quasi-Poisson SE |
+|---|---:|---:|
+| Intercept | 0.37052 | 0.36874 |
+| Opponent rank | 0.01939 | 0.01930 |
+| Home | 0.27386 | 0.27254 |
 
-Its leverage is approximately 0.162 and its standardised residual is approximately 3.153.
+This comparison suggests that the standard errors from the Poisson model were not materially understated by overdispersion.
 
-The residuals-versus-leverage plot similarly identifies Match 8 as an observation with both relatively high leverage and a large residual. Other observations have much smaller Cook's distances.
+Overall, the goodness-of-fit and dispersion checks do not identify a serious problem with retaining the Poisson specification. However, these checks cannot prove that every modelling assumption is exactly satisfied.
 
-Match 8 is therefore the main influential observation requiring investigation.
+### 5.3 Diagnostic plots
 
-Diagnostic thresholds are guidelines rather than absolute rules. The conclusion that Match 8 is influential is supported by its exceptionally large Cook's distance relative to the other matches and by the sensitivity analysis below.
+The current script produces `model_diagnostics.png`, which contains four diagnostic panels:
 
-## 8. Sensitivity Analysis: Match 8
+- Deviance residuals against fitted values.
+- Pearson residuals against fitted values.
+- Cook's distance.
+- Residuals against leverage.
 
-Match 8 recorded eight goals, against the weakest-ranked opponent (rank 24), in a home match. The primary model predicts approximately 3.00 goals for this match, so the observed count is substantially higher than the fitted value.
+These plots support the assessment of residual patterns and potentially influential observations.
 
-The primary analysis retains Match 8 because it is a genuine observation in the supplied dataset. To assess its influence, the selected model was refitted after excluding this match. This is a sensitivity analysis, not a replacement primary analysis.
+The script also records influence measures in `influential_observations.csv`.
 
-### 8.1 Changes in Estimated Effects
+## 6. Influential observation: Match 8
 
-| Term | All 46 matches: rate ratio (95% CI) | Excluding Match 8: rate ratio (95% CI) |
-|------------------------|------------------------|------------------------|
-| Opponent rank | 1.0559 (1.0165, 1.0968) | 1.0341 (0.9930, 1.0769) |
-| Home vs away | 2.0000 (1.1693, 3.4209) | 1.7055 (0.9749, 2.9837) |
+The influence analysis identified **Match 8** as particularly influential.
 
-After excluding Match 8, both estimated rate ratios remain above 1, so the directions of the associations are unchanged. However, both estimates move closer to 1 and their 95% confidence intervals now include 1. The evidence for the associations is therefore less conclusive when Match 8 is omitted.
+In this match:
 
-This indicates that Match 8 has a material influence on the estimated strength and statistical evidence of the opponent-rank and venue associations. It does not establish that the observation is erroneous, and there is no basis in the available information for deleting it from the primary analysis.
+- Venue: Home.
+- Goals scored: 8.
+- Opponent rank: 24.
+- Fitted expected goals: approximately 3.00.
+- Cook's distance: approximately 0.639.
+- Leverage: approximately 0.162.
+- Standardised residual: approximately 3.153.
 
-### 8.2 Model Selection Without Match 8
+The next largest Cook's distances were substantially smaller, at approximately 0.076 for Match 31 and 0.071 for Match 34.
 
-The four candidate models were also compared using the same 45 matches after excluding Match 8. M2 remained the model with the lowest AIC:
+This indicates that Match 8 has a considerably greater influence on the fitted model than the other observations.
 
-| Model                       | AIC without Match 8 |
-|-----------------------------|--------------------:|
-| M0: Intercept only          |             124.130 |
-| M1: Opponent rank           |             123.702 |
-| M2: Opponent rank and venue |         **122.097** |
-| M3: Interaction             |             124.062 |
+An influential observation is not automatically an erroneous observation. There is no evidence from the analysis alone that Match 8 should be removed.
 
-The corresponding LRT p-values were:
+We therefore retained all 46 matches in the primary analysis and investigated the effect of excluding Match 8 through a sensitivity analysis.
 
-- M0 versus M1: 0.1192.
-- M1 versus M2: 0.0576.
-- M2 versus M3: 0.8522.
+## 7. Sensitivity analysis excluding Match 8
 
-Thus, M2 still had the lowest AIC, although the evidence for adding opponent rank and venue was weaker in this reduced dataset. There remained no evidence supporting the interaction.
+### 7.1 Model comparison
 
-The reduced model's residual deviance was 42.387 on 42 degrees of freedom, with an approximate goodness-of-fit p-value of 0.454.
+After excluding Match 8, the four candidate models were refitted using the remaining 45 matches.
 
-The model comparisons with and without Match 8 are each conducted within their respective datasets. AIC values from models fitted to different numbers of observations should not be compared directly.
+| Model | AIC after excluding Match 8 |
+|---|---:|
+| M0 | 124.130 |
+| M1 | 123.702 |
+| M2 | **122.097** |
+| M3 | 124.062 |
 
-## 9. Assessment of a Possible Quadratic Relationship
+The additive model, M2, remained the lowest-AIC model.
 
-The primary model assumes that opponent rank has a linear association with the log of the expected goal count. A further model was fitted to investigate whether a quadratic term was warranted. Opponent rank was centred before fitting the quadratic model.
+### 7.2 Changes in estimated effects
 
-The linear and quadratic models were:
+The estimated rate ratios changed as follows:
 
-``` r
-goals_scored ~ opponent_rank_c + home_away
+| Explanatory variable | All 46 matches | Excluding Match 8 | 95% CI excluding Match 8 |
+|---|---:|---:|---:|
+| Opponent rank | 1.056 | 1.034 | 0.993–1.077 |
+| Home versus Away | 2.000 | 1.706 | 0.975–2.984 |
 
-goals_scored ~ opponent_rank_c +
-  I(opponent_rank_c^2) + home_away
+The directions of both estimated associations remained positive, but their estimated magnitudes decreased.
+
+Importantly, both confidence intervals after excluding Match 8 include 1.
+
+### 7.3 Likelihood ratio tests after exclusion
+
+The likelihood ratio tests using the remaining 45 matches gave:
+
+| Comparison | p-value |
+|---|---:|
+| Adding opponent rank | 0.1192 |
+| Adding venue | 0.0576 |
+| Adding the interaction | 0.8522 |
+
+The evidence for both opponent rank and venue was weaker after excluding Match 8. The interaction remained unsupported.
+
+### 7.4 Interpretation
+
+The sensitivity analysis shows that Match 8 has a material influence on the estimated strength and statistical evidence of the associations.
+
+Although both estimated effects remain positive, the confidence intervals include 1 after its exclusion. This means the evidence for the associations is not robust to removing this single observation.
+
+This does not establish that Match 8 should be excluded. Since there is no evidence that the observation is erroneous, the primary analysis should continue to use all 46 matches.
+
+The sensitivity analysis should nevertheless be acknowledged when discussing the reliability of the findings.
+
+## 8. Check for curvature in opponent rank
+
+A further check investigated whether the relationship between opponent rank and expected goals might be curved rather than linear.
+
+The selected linear model was compared with a quadratic alternative. Opponent rank was centred before its squared term was included:
+
+```r
+goals_scored ~ opponent_rank_c + I(opponent_rank_c^2) + home_away
 ```
 
-The quadratic model had a lower AIC:
+The comparison gave:
 
-| Model                        |     AIC |
-|------------------------------|--------:|
-| Linear opponent-rank term    | 133.433 |
-| Quadratic opponent-rank term | 131.984 |
+| Model | AIC |
+|---|---:|
+| Linear rank model | 133.433 |
+| Quadratic rank model | 131.984 |
 
-However, the LRT comparing these models gave a deviance reduction of 3.449 and a p-value of 0.0633. The quadratic coefficient had an estimated value of 0.00553 and a p-value of 0.0595.
+The quadratic model had a lower AIC, suggesting a somewhat improved fit.
 
-The quadratic model therefore provides a modest improvement in AIC, and the test suggests some possible curvature, but the additional quadratic term does not meet the 5% significance threshold.
+However, the likelihood ratio test gave:
 
-The evidence is not strong enough to justify replacing the simpler linear specification as the primary model. This check should be described as a qualification: it does not prove that the relationship is exactly linear.
+- Change in deviance: **3.449**
+- p-value: **0.0633**
+- Quadratic coefficient: approximately **0.00553**
+- Quadratic coefficient p-value: **0.0595**
 
-## 10. Overall Conclusion
+The quadratic term did not reach the 5% significance threshold.
 
-The selected Poisson regression model indicates that both opponent rank and venue are associated with the number of goals scored by Ashford United.
+The results are suggestive of possible curvature, but the evidence is insufficient to justify adding the extra term to the primary model.
 
-Holding venue constant, a one-place increase in the opponent's numerical rank is associated with an estimated 5.6% increase in expected goals. Since rank 1 represents the strongest team and rank 24 the weakest, this indicates that Ashford tended to score more goals against weaker opponents.
+The simpler linear specification is therefore retained for parsimony. This does not prove that the relationship is exactly linear.
 
-Holding opponent rank constant, the expected number of goals at home is estimated to be twice that away.
+## 9. Overall conclusion
 
-The selected additive model had the lowest AIC among the four initial candidate models, and the likelihood ratio tests supported including opponent rank and venue but not their interaction. The goodness-of-fit and dispersion checks did not indicate substantial overdispersion or clear lack of fit.
+Using all 46 matches, the selected additive Poisson regression model indicates that Ashford's expected goals were positively associated with opponent rank and were higher at home than away, after accounting for the other explanatory variable.
 
-However, Match 8 is highly influential. Excluding it weakens the evidence for both explanatory variables, although the estimated associations remain in the same direction. The primary analysis therefore retains all 46 matches and reports the sensitivity analysis transparently.
+The estimated expected goals rate was approximately **5.6% higher for each one-place increase in opponent rank** and approximately **twice as high at home as away**.
 
-The quadratic check also suggests possible, but not conclusive, curvature in the opponent-rank relationship.
+The additive model was preferred to the interaction model, as there was insufficient evidence that the relationship between opponent rank and expected goals differed between home and away matches.
 
-The findings should be interpreted as associations in this simulated season, rather than causal effects. They are also based on a relatively small set of 46 matches, and the influence of one unusual match means that the estimated effects warrant some caution.
+The goodness-of-fit and dispersion checks did not indicate a serious problem with the Poisson specification. However, Match 8 was influential, and excluding it weakened the evidence for both explanatory variables.
+
+The main findings should therefore be interpreted with this sensitivity in mind. They represent associations in the observed matches rather than causal effects.
+
+## 10. Limitations and points to remember
+
+The following points should be considered when developing the final report.
+
+1. **Small dataset:** The analysis uses only 46 matches. Estimates and statistical tests may therefore be sensitive to individual observations.
+
+2. **Influential observation:** Match 8 has a substantial effect on the estimated associations. The primary model retains it, but the sensitivity analysis shows that the statistical evidence weakens when it is excluded.
+
+3. **Functional form:** The quadratic comparison was close to, but did not reach, the 5% significance threshold. The linear specification is retained for simplicity, not because exact linearity has been established.
+
+4. **Observational analysis:** The model identifies associations and cannot establish causal effects.
+
+5. **Model assumptions:** The diagnostic checks did not identify strong evidence against the Poisson specification, but they cannot rule out every possible source of model misspecification.
+
+6. **Uncertainty:** The confidence intervals, particularly for the home effect, should be considered when interpreting the estimated effect sizes.
+
+7. **Scope:** The findings relate to Ashford's 46 observed matches in the simulated league. They should not be generalised beyond the available data without further evidence.
+
+## 11. Current output files
+
+The current revised R script saves its outputs in:
+
+`FINAL/Analysis_1_Goals_Scored/Outputs`
+
+The folder contains the following **14 outputs generated by the current script**:
+
+| Output file | Purpose |
+|---|---|
+| `coefficient_effects.csv` | Estimated coefficients, rate ratios and confidence intervals |
+| `exploratory_analysis.png` | Combined exploratory figure showing goals by venue and against opponent rank |
+| `goodness_of_fit.txt` | Goodness-of-fit and dispersion results |
+| `influential_observations.csv` | Five most influential observations |
+| `model_comparisons.txt` | AIC and likelihood ratio tests for the four primary candidate models |
+| `model_diagnostics.png` | Four-panel diagnostic figure for the selected model |
+| `predicted_goals.csv` | Observed and predicted goals |
+| `quadratic_rank_check.txt` | Results of the quadratic opponent-rank check |
+| `quasi_poisson_summary.txt` | Supplementary quasi-Poisson model results |
+| `selected_model_summary.txt` | Summary of the selected additive Poisson model |
+| `sensitivity_coefficients.csv` | Coefficients after excluding Match 8 |
+| `sensitivity_confidence_intervals.csv` | Confidence intervals after excluding Match 8 |
+| `sensitivity_model_comparisons.txt` | Model comparisons after excluding Match 8 |
+| `standard_error_comparison.csv` | Comparison of Poisson and quasi-Poisson standard errors |
+
+### Archived outputs
+
+Seven files from earlier versions of the analysis were moved into:
+
+`FINAL/Analysis_1_Goals_Scored/Outputs/old_outputs_backup`
+
+These are retained as backups rather than being permanently deleted:
+
+- `all_influence_diagnostics.csv`
+- `descriptive_statistics.txt`
+- `final_model_selection.txt`
+- `goals_by_venue.png`
+- `goals_vs_opponent_rank.png`
+- `residuals_against_opponent_rank.png`
+- `sensitivity_analysis.txt`
+
+The separate exploratory plots have been superseded by `exploratory_analysis.png`. The older selection, descriptive-statistics and sensitivity files have also been superseded by the current outputs.
+
+The current revised R script is stored in:
+
+`FINAL/Analysis_1_Goals_Scored/Code/Q1_Goals_Scored`
+
+## 12. Decisions made and remaining work
+
+### Decisions already made
+
+- Use all 46 matches for the primary analysis.
+- Use a Poisson GLM with a log link.
+- Set Away as the reference category for venue.
+- Retain the additive model containing opponent rank and venue.
+- Do not include the rank-by-venue interaction.
+- Retain the linear opponent-rank term rather than the quadratic alternative.
+- Retain Match 8 in the primary analysis, but report its influence and the sensitivity results.
+- Use the combined exploratory figure rather than the two separate older plots.
+- Retain the current 14 outputs and archive the seven superseded files.
+
+### Remaining work before the final group report
+
+- Review the final report specification and ensure the Q1 contribution meets its requirements.
+- Decide which results and figures are most useful for the final report.
+- Prepare polished tables and concise interpretations suitable for the report's non-specialist audience.
+- Ensure the Q1 findings are consistent with the other group analyses.
+- Condense this detailed working document into the relevant material for the final report, taking account of the overall four-page narrative limit.
+
+**This document remains the detailed reference for Question 1. It should not be shortened to the final report format until the group is ready to combine all three analyses.**

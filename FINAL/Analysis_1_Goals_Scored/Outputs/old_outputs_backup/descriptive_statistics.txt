@@ -1,0 +1,16 @@
+$Mean_Goals
+[1] 1.304348
+
+$Variance_Goals
+[1] 1.994203
+
+$Goal_Frequency
+
+ 0  1  2  3  8 
+14 15 11  5  1 
+
+$Venue_Summary
+  home_away goals_scored.mean goals_scored.variance
+1      Away         0.8695652             0.7549407
+2      Home         1.7391304             2.9288538
+

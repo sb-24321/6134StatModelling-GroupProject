@@ -1,15 +1,27 @@
-
 # ============================================================
 # MTH6134 GROUP PROJECT
 # QUESTION 1: GOALS SCORED BY ASHFORD
+# ============================================================
 #
 # Research question:
-# How do venue (home/away) and opponent rank affect
-# the number of goals scored by Ashford?
+# How do venue (home/away) and opponent rank affect the
+# number of goals scored by Ashford United?
 #
-# Method: Poisson regression
+# Response: Goals scored (count data)
+# Distribution: Poisson
+# Link function: Log
 # Primary analysis: All 46 matches
+# Model selection: Sequential likelihood ratio tests
+# Significance level: 5%
+# Supporting comparison: AIC
 # Sensitivity analysis: Investigating Match 8
+#
+# Interpretation:
+# Opponent rank 1 = strongest team.
+# A larger rank number indicates a lower-ranked opponent.
+#
+# Important:
+# Results describe associations, not causal effects.
 # ============================================================
 
 
@@ -17,11 +29,15 @@
 # 1. SET UP AND LOAD DATA
 # ============================================================
 
-# Set the output folder
+# The script should be run from the main project directory.
+
 out_dir <- "FINAL/Analysis_1_Goals_Scored/Outputs"
 
-# Create output folder if it does not already exist
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(
+  out_dir,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
 
 # Load dataset
 matches <- read.csv("data/ashford_matches.csv")
@@ -48,10 +64,10 @@ if (!all(required_vars %in% names(matches))) {
 
 # Check number of observations
 if (nrow(matches) != 46) {
-  warning("The dataset does not contain the expected 46 matches.")
+  stop("The dataset should contain exactly 46 matches.")
 }
 
-# Check missing values
+# Check missing values in analysis variables
 missing_values <- colSums(is.na(matches[required_vars]))
 print(missing_values)
 
@@ -59,13 +75,19 @@ if (any(missing_values > 0)) {
   stop("Missing values detected in the required variables.")
 }
 
-# Check goals scored are non-negative integers
-if (any(matches$goals_scored < 0) ||
-    any(matches$goals_scored != floor(matches$goals_scored))) {
-  stop("Goals scored must be non-negative whole numbers.")
+# Check goals scored are numeric
+if (!is.numeric(matches$goals_scored)) {
+  stop("Goals scored must be numeric.")
 }
 
-# Check opponent rank is numeric
+# Check goals scored are finite, non-negative integers
+if (any(!is.finite(matches$goals_scored)) ||
+    any(matches$goals_scored < 0) ||
+    any(matches$goals_scored != floor(matches$goals_scored))) {
+  stop("Goals scored must be finite, non-negative whole numbers.")
+}
+
+# Check opponent rank is numeric and finite
 if (!is.numeric(matches$opponent_rank) ||
     any(!is.finite(matches$opponent_rank))) {
   stop("Opponent rank must contain valid numeric values.")
@@ -82,8 +104,15 @@ matches$home_away <- factor(
   levels = c("Away", "Home")
 )
 
+# Check that both venues are represented
+venue_counts <- table(matches$home_away)
+print(venue_counts)
+
+if (any(venue_counts == 0)) {
+  stop("Both home and away matches must be represented.")
+}
+
 # Check categories and variable summaries
-table(matches$home_away)
 summary(matches$opponent_rank)
 summary(matches$goals_scored)
 
@@ -115,45 +144,91 @@ venue_summary <- aggregate(
 
 print(venue_summary)
 
-# Boxplot of goals scored by venue
+# Combined exploratory figure.
+# Both panels use the same goals-scored axis to aid comparison.
+
 png(
-  filename = file.path(out_dir, "goals_by_venue.png"),
-  width = 900,
+  filename = file.path(out_dir, "exploratory_analysis.png"),
+  width = 1400,
   height = 650
 )
 
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(5, 5, 4, 2)
+)
+
+common_ylim <- c(
+  0,
+  max(matches$goals_scored) + 1
+)
+
+# Panel 1: Goals scored by venue
 boxplot(
   goals_scored ~ home_away,
   data = matches,
+  ylim = common_ylim,
   xlab = "Venue",
   ylab = "Goals scored",
-  main = "Goals scored by venue"
+  main = "Goals scored by venue",
+  col = "grey90"
 )
 
-dev.off()
-
-# Scatterplot of goals scored against opponent rank
-png(
-  filename = file.path(out_dir, "goals_vs_opponent_rank.png"),
-  width = 900,
-  height = 650
-)
-
+# Panel 2: Goals scored against opponent rank
+# Small horizontal jitter helps distinguish overlapping observations.
 plot(
-  matches$opponent_rank,
+  jitter(matches$opponent_rank, amount = 0.12),
   matches$goals_scored,
-  xlab = "Opponent rank",
+  ylim = common_ylim,
+  xlab = "Opponent rank (1 = strongest)",
   ylab = "Goals scored",
-  main = "Goals scored against opponent rank",
+  main = "Goals scored by opponent rank",
   pch = 19
 )
 
+par(old_par)
 dev.off()
+
+# Save descriptive statistics
+capture.output(
+  list(
+    Mean_Goals = mean_goals,
+    Variance_Goals = variance_goals,
+    Goal_Frequency = goal_frequency,
+    Venue_Summary = venue_summary
+  ),
+  file = file.path(out_dir, "descriptive_statistics.txt")
+)
 
 
 # ============================================================
 # 4. FIT CANDIDATE POISSON REGRESSION MODELS
 # ============================================================
+
+# A Poisson generalised linear model is used because the
+# response variable is a count of goals.
+#
+# Distribution: Y_i ~ Poisson(mu_i)
+# Link: log(mu_i)
+#
+# Model 0:
+# log(mu_i) = beta_0
+#
+# Model 1:
+# log(mu_i) = beta_0 + beta_1 * opponent_rank
+#
+# Model 2:
+# log(mu_i) = beta_0 + beta_1 * opponent_rank
+#             + beta_2 * home_away
+#
+# Model 3:
+# log(mu_i) = beta_0 + beta_1 * opponent_rank
+#             + beta_2 * home_away
+#             + beta_3 * opponent_rank:home_away
+#
+# Away is the reference category for venue.
 
 # Model 0: Intercept only
 model0 <- glm(
@@ -169,7 +244,7 @@ model1 <- glm(
   data = matches
 )
 
-# Model 2: Opponent rank and venue
+# Model 2: Opponent rank and venue (additive model)
 model2 <- glm(
   goals_scored ~ opponent_rank + home_away,
   family = poisson(link = "log"),
@@ -188,37 +263,104 @@ model3 <- glm(
 # 5. MODEL SELECTION AND COMPARISON
 # ============================================================
 
-# Compare Akaike Information Criterion (AIC)
-aic_results <- AIC(model0, model1, model2, model3)
+# Primary model-selection strategy:
+# Sequential likelihood ratio tests (LRTs).
+#
+# Significance level: 5%.
+#
+# 1. Test whether opponent rank improves the intercept-only model.
+# 2. Test whether venue improves the model containing rank.
+# 3. Test whether the interaction improves the additive model.
+#
+# AIC is also reported as supporting evidence.
+# Lower AIC indicates a better balance of fit and complexity.
+
+alpha <- 0.05
+
+# AIC comparison
+aic_results <- AIC(
+  model0,
+  model1,
+  model2,
+  model3
+)
+
 print(aic_results)
 
-# Likelihood ratio tests for nested models
-lrt_01 <- anova(model0, model1, test = "Chisq")
-lrt_12 <- anova(model1, model2, test = "Chisq")
-lrt_23 <- anova(model2, model3, test = "Chisq")
+# Sequential likelihood ratio tests
+lrt_01 <- anova(
+  model0,
+  model1,
+  test = "Chisq"
+)
+
+lrt_12 <- anova(
+  model1,
+  model2,
+  test = "Chisq"
+)
+
+lrt_23 <- anova(
+  model2,
+  model3,
+  test = "Chisq"
+)
 
 print(lrt_01)
 print(lrt_12)
 print(lrt_23)
 
+# Extract LRT p-values
+p_rank <- lrt_01$`Pr(>Chi)`[2]
+p_venue <- lrt_12$`Pr(>Chi)`[2]
+p_interaction <- lrt_23$`Pr(>Chi)`[2]
+
+cat("\nMODEL SELECTION AT THE 5% LEVEL\n")
+
+cat(
+  "Adding opponent rank: p =",
+  p_rank,
+  "\n"
+)
+
+cat(
+  "Adding venue: p =",
+  p_venue,
+  "\n"
+)
+
+cat(
+  "Adding interaction: p =",
+  p_interaction,
+  "\n"
+)
+
 # Save model comparison results
 capture.output(
-  aic_results,
-  lrt_01,
-  lrt_12,
-  lrt_23,
+  list(
+    Significance_Level = alpha,
+    AIC_Comparison = aic_results,
+    LRT_M0_vs_M1 = lrt_01,
+    LRT_M1_vs_M2 = lrt_12,
+    LRT_M2_vs_M3 = lrt_23
+  ),
   file = file.path(out_dir, "model_comparisons.txt")
 )
+
+# The additive model is retained because:
+# - Opponent rank improves the intercept-only model.
+# - Venue improves the model containing opponent rank.
+# - The interaction does not significantly improve the additive model.
+#
+# The AIC comparison provides supporting evidence for this choice.
+
+selected_model <- model2
 
 
 # ============================================================
 # 6. INTERPRETATION OF THE SELECTED MODEL
 # ============================================================
 
-# Model 2 is selected as the main-effects model.
-selected_model <- model2
-
-# Model summary
 selected_summary <- summary(selected_model)
 print(selected_summary)
 
@@ -230,9 +372,14 @@ print(rate_ratios)
 rate_ratio_ci <- exp(confint.default(selected_model))
 print(rate_ratio_ci)
 
-# Combine estimates and confidence intervals
+# Combine estimates, standard errors, p-values and confidence intervals
+coefficient_table <- selected_summary$coefficients
+
 effects_table <- data.frame(
-  Term = names(rate_ratios),
+  Term = rownames(coefficient_table),
+  Estimate = coefficient_table[, "Estimate"],
+  Standard_Error = coefficient_table[, "Std. Error"],
+  Wald_p_value = coefficient_table[, "Pr(>|z|)"],
   Rate_Ratio = as.numeric(rate_ratios),
   Lower_95_CI = rate_ratio_ci[, 1],
   Upper_95_CI = rate_ratio_ci[, 2]
@@ -245,6 +392,27 @@ write.csv(
   file = file.path(out_dir, "coefficient_effects.csv"),
   row.names = FALSE
 )
+
+# Interpretation guide:
+#
+# Opponent rank:
+# The rate ratio represents the multiplicative change in expected
+# goals for a one-place increase in the opponent's numerical rank,
+# holding venue constant.
+#
+# Since rank 1 is the strongest team, a one-place increase means
+# facing an opponent ranked one position lower in the league.
+#
+# Venue:
+# The home rate ratio compares expected goals at home with expected
+# goals away, holding opponent rank constant.
+#
+# These are associations, not causal effects.
+#
+# Note:
+# The Wald p-values above test individual coefficients.
+# The LRT p-values in Section 5 compare nested models.
+# They are different statistical tests and need not be identical.
 
 
 # ============================================================
@@ -276,12 +444,32 @@ cat("Deviance dispersion:", deviance_dispersion, "\n")
 cat("Pearson dispersion:", pearson_dispersion, "\n")
 cat("Approximate GOF p-value:", gof_p_value, "\n")
 
+# Save goodness-of-fit results
+capture.output(
+  list(
+    Residual_Deviance = residual_deviance,
+    Residual_DF = residual_df,
+    Deviance_Dispersion = deviance_dispersion,
+    Pearson_Dispersion = pearson_dispersion,
+    Approximate_GOF_P_Value = gof_p_value
+  ),
+  file = file.path(out_dir, "goodness_of_fit.txt")
+)
+
+# Values near 1 for the dispersion estimates are consistent with
+# the Poisson mean-variance assumption.
+#
+# The approximate chi-squared goodness-of-fit test is interpreted
+# alongside the residual diagnostics, not in isolation.
+
 
 # ============================================================
 # 8. QUASI-POISSON SUPPLEMENTARY CHECK
 # ============================================================
 
-# Fit a quasi-Poisson model to allow for overdispersion
+# Fit a quasi-Poisson model to allow for possible overdispersion.
+# This is a supplementary check, not the primary model.
+
 quasi_model <- glm(
   goals_scored ~ opponent_rank + home_away,
   family = quasipoisson(link = "log"),
@@ -309,6 +497,11 @@ write.csv(
   row.names = FALSE
 )
 
+capture.output(
+  quasi_summary,
+  file = file.path(out_dir, "quasi_poisson_summary.txt")
+)
+
 
 # ============================================================
 # 9. PREDICTED GOALS
@@ -322,6 +515,7 @@ matches$predicted_goals <- predict(
 
 # Save actual and predicted goals
 predictions <- data.frame(
+  Match = seq_len(nrow(matches)),
   Actual_Goals = matches$goals_scored,
   Predicted_Goals = matches$predicted_goals,
   Venue = matches$home_away,
@@ -339,42 +533,58 @@ write.csv(
 # 10. MODEL DIAGNOSTICS
 # ============================================================
 
-# Four-panel diagnostic plot
+# Examine:
+# - Deviance residuals against fitted values.
+# - Pearson residuals against fitted values.
+# - Cook's distance for influential observations.
+# - Residuals against opponent rank.
+#
+# For a Poisson GLM, residuals are not expected to be normally
+# distributed in the same way as in a normal linear regression.
+# The diagnostic plots are therefore used to look for unusual
+# observations and systematic patterns, rather than to demand
+# normally distributed residuals.
+
 png(
   filename = file.path(out_dir, "model_diagnostics.png"),
   width = 1200,
   height = 1000
 )
 
+old_par <- par(no.readonly = TRUE)
 par(mfrow = c(2, 2))
 
-# Residuals against fitted values
+# Deviance residuals against fitted values
 plot(
   fitted(selected_model),
   residuals(selected_model, type = "deviance"),
-  xlab = "Fitted values",
+  xlab = "Fitted expected goals",
   ylab = "Deviance residuals",
-  main = "Residuals vs fitted"
+  main = "Deviance residuals vs fitted",
+  pch = 19
 )
+
 abline(h = 0, lty = 2)
 
-# Pearson residuals
+# Pearson residuals against fitted values
 plot(
   fitted(selected_model),
   residuals(selected_model, type = "pearson"),
-  xlab = "Fitted values",
+  xlab = "Fitted expected goals",
   ylab = "Pearson residuals",
-  main = "Pearson residuals"
+  main = "Pearson residuals vs fitted",
+  pch = 19
 )
+
 abline(h = 0, lty = 2)
 
 # Cook's distance
 plot(
   cooks.distance(selected_model),
   type = "h",
-  xlab = "Observation",
+  xlab = "Match",
   ylab = "Cook's distance",
-  main = "Influential observations"
+  main = "Influence by match"
 )
 
 # Residuals against leverage
@@ -383,11 +593,10 @@ plot(
   which = 5
 )
 
+par(old_par)
 dev.off()
 
-par(mfrow = c(1, 1))
-
-# Residuals against opponent rank
+# Pearson residuals against opponent rank
 png(
   filename = file.path(
     out_dir,
@@ -420,10 +629,9 @@ dev.off()
 
 
 # ============================================================
-# 11. INFLUENTIAL OBSERVATIONS
+# 11. IDENTIFY INFLUENTIAL OBSERVATIONS
 # ============================================================
 
-# Calculate diagnostic measures for every match
 diagnostics <- data.frame(
   Match = seq_len(nrow(matches)),
   Goals_Scored = matches$goals_scored,
@@ -434,12 +642,18 @@ diagnostics <- data.frame(
   Standardised_Residual = rstandard(selected_model)
 )
 
-# Identify the five most influential observations
+# Identify the five observations with the largest Cook's distances
 top_influential <- diagnostics[
   order(diagnostics$Cooks_Distance, decreasing = TRUE),
 ][1:5, ]
 
 print(top_influential)
+
+write.csv(
+  diagnostics,
+  file = file.path(out_dir, "all_influence_diagnostics.csv"),
+  row.names = FALSE
+)
 
 write.csv(
   top_influential,
@@ -452,11 +666,16 @@ write.csv(
 # 12. SENSITIVITY ANALYSIS: INVESTIGATE MATCH 8
 # ============================================================
 
-# Identify the eighth observation
+# Match 8 is investigated because the diagnostic analysis
+# identified it as particularly influential.
+#
+# It is retained in the primary analysis unless there is
+# independent evidence that the observation is erroneous.
+
 match_8 <- matches[8, ]
 print(match_8)
 
-# Fit the original model using all 46 matches
+# Fit the selected additive model using all 46 matches
 model_full <- glm(
   goals_scored ~ opponent_rank + home_away,
   family = poisson(link = "log"),
@@ -492,11 +711,11 @@ write.csv(
   row.names = FALSE
 )
 
-# Compare exponentiated coefficients
+# Compare rate ratios
 full_rate_ratios <- exp(coef(model_full))
 reduced_rate_ratios <- exp(coef(model_without_8))
 
-# Compare confidence intervals
+# Compare 95% Wald confidence intervals
 full_ci <- exp(confint.default(model_full))
 reduced_ci <- exp(confint.default(model_without_8))
 
@@ -518,10 +737,26 @@ write.csv(
   row.names = FALSE
 )
 
+# Save the reduced-model summary
+capture.output(
+  list(
+    Match_8 = match_8,
+    Full_Model = summary(model_full),
+    Model_Without_Match_8 = summary(model_without_8),
+    Sensitivity_Confidence_Intervals = sensitivity_intervals
+  ),
+  file = file.path(out_dir, "sensitivity_analysis.txt")
+)
+
 
 # ============================================================
 # 13. MODEL SELECTION SENSITIVITY: WITHOUT MATCH 8
 # ============================================================
+
+# Repeat the candidate-model comparison using the 45 matches
+# remaining after excluding Match 8.
+#
+# This checks whether the preferred model structure changes.
 
 # Model 0: Intercept only
 model0_no8 <- glm(
@@ -551,7 +786,7 @@ model3_no8 <- glm(
   data = matches_without_8
 )
 
-# Compare AIC using the same 45 observations
+# AIC comparison using the same 45 observations
 aic_no8 <- AIC(
   model0_no8,
   model1_no8,
@@ -561,16 +796,30 @@ aic_no8 <- AIC(
 
 print(aic_no8)
 
-# Likelihood ratio tests
-lrt_01_no8 <- anova(model0_no8, model1_no8, test = "Chisq")
-lrt_12_no8 <- anova(model1_no8, model2_no8, test = "Chisq")
-lrt_23_no8 <- anova(model2_no8, model3_no8, test = "Chisq")
+# Sequential likelihood ratio tests
+lrt_01_no8 <- anova(
+  model0_no8,
+  model1_no8,
+  test = "Chisq"
+)
+
+lrt_12_no8 <- anova(
+  model1_no8,
+  model2_no8,
+  test = "Chisq"
+)
+
+lrt_23_no8 <- anova(
+  model2_no8,
+  model3_no8,
+  test = "Chisq"
+)
 
 print(lrt_01_no8)
 print(lrt_12_no8)
 print(lrt_23_no8)
 
-# Goodness of fit for the reduced Model 2
+# Goodness of fit for the reduced additive model
 deviance_no8 <- deviance(model2_no8)
 df_no8 <- df.residual(model2_no8)
 
@@ -584,14 +833,14 @@ cat("Reduced model residual deviance:", deviance_no8, "\n")
 cat("Reduced model residual degrees of freedom:", df_no8, "\n")
 cat("Reduced model GOF p-value:", gof_no8, "\n")
 
-# Save sensitivity model comparisons
+# Save reduced-sample model comparisons
 capture.output(
-  aic_no8,
-  lrt_01_no8,
-  lrt_12_no8,
-  lrt_23_no8,
-  summary(model2_no8),
   list(
+    AIC_Comparison = aic_no8,
+    LRT_M0_vs_M1 = lrt_01_no8,
+    LRT_M1_vs_M2 = lrt_12_no8,
+    LRT_M2_vs_M3 = lrt_23_no8,
+    Reduced_Model_Summary = summary(model2_no8),
     Residual_Deviance = deviance_no8,
     Residual_DF = df_no8,
     GOF_P_Value = gof_no8
@@ -599,38 +848,83 @@ capture.output(
   file = file.path(out_dir, "sensitivity_model_comparisons.txt")
 )
 
-# Centre opponent rank
-matches$opponent_rank_c <- matches$opponent_rank - mean(matches$opponent_rank)
 
- # Linear model
-model_linear <- glm(goals_scored ~ opponent_rank_c + home_away,
-                    family = poisson(link = "log"),
-                    data = matches)
+# ============================================================
+# 14. CHECK FOR A POSSIBLE QUADRATIC RANK RELATIONSHIP
+# ============================================================
 
-# Quadratic model
+# The primary model assumes a linear relationship between
+# opponent rank and the log of expected goals.
+#
+# A quadratic term is tested to investigate possible curvature.
+# Opponent rank is centred to make the polynomial model easier
+# to interpret and reduce correlation between the linear and
+# squared terms.
+
+matches$opponent_rank_c <-
+  matches$opponent_rank - mean(matches$opponent_rank)
+
+# Linear rank model
+model_linear <- glm(
+  goals_scored ~ opponent_rank_c + home_away,
+  family = poisson(link = "log"),
+  data = matches
+)
+
+# Quadratic rank model
 model_quadratic <- glm(
   goals_scored ~ opponent_rank_c +
     I(opponent_rank_c^2) + home_away,
   family = poisson(link = "log"),
-  data = matches)
+  data = matches
+)
 
- # Compare models
-AIC(model_linear, model_quadratic)
+# Compare AIC
+aic_quadratic <- AIC(
+  model_linear,
+  model_quadratic
+)
 
-anova(model_linear, model_quadratic, test = "Chisq")
-summary(model_quadratic)
+print(aic_quadratic)
+
+# Likelihood ratio test
+lrt_quadratic <- anova(
+  model_linear,
+  model_quadratic,
+  test = "Chisq"
+)
+
+print(lrt_quadratic)
+
+# Inspect quadratic model coefficients
+quadratic_summary <- summary(model_quadratic)
+print(quadratic_summary)
+
+# Save quadratic comparison
+capture.output(
+  list(
+    AIC_Comparison = aic_quadratic,
+    Likelihood_Ratio_Test = lrt_quadratic,
+    Quadratic_Model_Summary = quadratic_summary
+  ),
+  file = file.path(out_dir, "quadratic_rank_check.txt")
+)
+
+# The quadratic model is treated as a supplementary check.
+# The simpler linear specification remains the primary model
+# unless the evidence supports the additional complexity.
+#
+# A non-significant quadratic term does not prove that the
+# relationship is exactly linear.
+
+
 # ============================================================
-# 14. SAVE FINAL MODEL RESULTS
+# 15. SAVE FINAL MODEL RESULTS
 # ============================================================
 
 capture.output(
   selected_summary,
   file = file.path(out_dir, "selected_model_summary.txt")
-)
-
-capture.output(
-  quasi_summary,
-  file = file.path(out_dir, "quasi_poisson_summary.txt")
 )
 
 capture.output(
@@ -644,12 +938,27 @@ capture.output(
   file = file.path(out_dir, "goodness_of_fit.txt")
 )
 
+# Save a concise record of the primary model-selection results
+capture.output(
+  list(
+    Significance_Level = alpha,
+    Selected_Model = "Poisson: goals_scored ~ opponent_rank + home_away",
+    Rank_LRT_p_value = p_rank,
+    Venue_LRT_p_value = p_venue,
+    Interaction_LRT_p_value = p_interaction,
+    AIC_Comparison = aic_results
+  ),
+  file = file.path(out_dir, "final_model_selection.txt")
+)
+
 
 # ============================================================
 # END OF QUESTION 1 ANALYSIS
 # ============================================================
 
 cat("\nQuestion 1 analysis completed successfully.\n")
-cat("Primary model: Poisson regression, Model 2.\n")
+cat("Primary model: Additive Poisson regression (Model 2).\n")
 cat("Primary dataset: All 46 matches.\n")
+cat("Model selection: Sequential likelihood ratio tests at 5%.\n")
+cat("AIC: Supporting model comparison.\n")
 cat("Outputs saved in:", out_dir, "\n")

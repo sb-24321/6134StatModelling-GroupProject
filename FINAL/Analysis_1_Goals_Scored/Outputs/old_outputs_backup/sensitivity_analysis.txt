@@ -1,0 +1,60 @@
+$Match_8
+  home_away goals_scored goals_conceded opponent_rank predicted_goals
+8      Home            8              0            24        3.000246
+
+$Full_Model
+
+Call:
+glm(formula = goals_scored ~ opponent_rank + home_away, family = poisson(link = "log"), 
+    data = matches)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)   
+(Intercept)   -0.89880    0.37052  -2.426  0.01528 * 
+opponent_rank  0.05435    0.01939   2.802  0.00507 **
+home_awayHome  0.69315    0.27386   2.531  0.01137 * 
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 64.844  on 45  degrees of freedom
+Residual deviance: 49.785  on 43  degrees of freedom
+AIC: 133.43
+
+Number of Fisher Scoring iterations: 5
+
+
+$Model_Without_Match_8
+
+Call:
+glm(formula = goals_scored ~ opponent_rank + home_away, family = poisson(link = "log"), 
+    data = matches_without_8)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)  
+(Intercept)   -0.59124    0.37042  -1.596   0.1105  
+opponent_rank  0.03351    0.02068   1.620   0.1052  
+home_awayHome  0.53387    0.28535   1.871   0.0614 .
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 48.420  on 44  degrees of freedom
+Residual deviance: 42.387  on 42  degrees of freedom
+AIC: 122.1
+
+Number of Fisher Scoring iterations: 5
+
+
+$Sensitivity_Confidence_Intervals
+                       Term Full_Rate_Ratio Full_Lower_95_CI Full_Upper_95_CI
+(Intercept)     (Intercept)       0.4070565        0.1969094        0.8414786
+opponent_rank opponent_rank       1.0558519        1.0164696        1.0967600
+home_awayHome home_awayHome       2.0000000        1.1692817        3.4209037
+              Without_Match_8_Rate_Ratio Reduced_Lower_95_CI Reduced_Upper_95_CI
+(Intercept)                    0.5536416           0.2678705            1.144281
+opponent_rank                  1.0340796           0.9930008            1.076858
+home_awayHome                  1.7055243           0.9749135            2.983663
+
