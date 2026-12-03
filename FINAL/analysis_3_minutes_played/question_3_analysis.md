@@ -7,10 +7,6 @@ meaning that their observations may not be independent.
 
 ## Model and Diagnostics
 
-To find the model, we first built the saturated model which included all possible interactions.
-To select which variables we will be using we used a likelihood ratio test (LRT) at the 5% level.
-In the end, we removed all interactions as were left with:
-
 To find the model, we performed all-subset regression to fit all potential models and then
 we ranked by AIC. The model below is the model with the lowest AIC:
 
