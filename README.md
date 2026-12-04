@@ -33,8 +33,8 @@ This directory contain all the code created for this project.
 ```text
 code/
 ├── tasks/               # contains all the important code organised in weekly tasks.
-├── run_all.R            # runs all the code in `tasks`.
-└── old_code/            # old scripts that are not of use anymore, but kept for evidence.
+├── old_code/            # old scripts that are not of use anymore, but kept for evidence.
+└── run_all.R            # runs all the code in `tasks`.
 ```
 
 ### data/
@@ -52,7 +52,7 @@ Contains files tracking team actions.
 ```text
 notes/
 ├── decision_notes.md  # Table to summaries group meeting and decisions.
-└── who_did_what.md   # Table to track member activities.
+└── who_did_what.md    # Table to track member activities.
 ```
 
 
@@ -62,10 +62,13 @@ datasets.
 
 ```text
 outputs/
-├── diagnostic_reports  # Reports generated to judge a model.
-├── examples            # Plots from the `code/modeller/examples/` directory.
-├── plots               # Plots from the `code/tasks/` directory.
-└── models              # Regression models stored from other outputs.
+├── week_2              # Outputs relating to the week 2 tasks
+├── week_3              # "
+├── week_4              # "
+├── week_6              # "
+├── week_8              # "
+└── week_9              # "
+
 ```
 
 ### task_documentation/
