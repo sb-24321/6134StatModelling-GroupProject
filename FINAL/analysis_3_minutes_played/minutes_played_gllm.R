@@ -123,32 +123,30 @@ print(confint(m_final, method = "Wald"))
 cat("\n===== ICC =====\n")
 print(icc(m_final))
 
-# 12. Model diagnostics
-cat("\n===== MODEL DIAGNOSTICS =====\n")
-print(check_model(m_final))
-
-# 13. Final model fit statistics
+# 12. Final model fit statistics
 cat("\n===== FINAL MODEL AIC =====\n")
 print(AIC(m_final))
 
 cat("\n===== FINAL MODEL BIC =====\n")
 print(BIC(m_final))
 
-# 14. Random effects
+# 13. Random effects
 cat("\n===== RANDOM EFFECTS =====\n")
 print(VarCorr(m_final))
 
-# 15. Final selected formula
+# 14. Final selected formula
 cat("\n===== FINAL MODEL FORMULA =====\n")
 print(formula(m_final))
 
-# Create output directory if needed
+# 15. Create and save model diagnostics
+# Create output directory
 dir.create(
   "./FINAL/analysis_3_minutes_played",
   recursive = TRUE,
   showWarnings = FALSE
 )
 
+cat("\n===== MODEL DIAGNOSTICS =====\n")
 # Save diagnostic plots
 png(
   filename = "./FINAL/analysis_3_minutes_played/model_diagnostics.png",
@@ -157,9 +155,7 @@ png(
   res = 300
 )
 
-tryCatch(
-  print(check_model(m_final)),
-  finally = de
-)
+print(check_model(m_final))
 
+dev.off()
 
