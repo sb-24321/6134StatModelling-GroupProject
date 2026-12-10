@@ -1,0 +1,22 @@
+$Significance_Level
+[1] 0.05
+
+$Selected_Model
+[1] "Poisson: goals_scored ~ opponent_rank + home_away"
+
+$Rank_LRT_p_value
+[1] 0.004045981
+
+$Venue_LRT_p_value
+[1] 0.009136431
+
+$Interaction_LRT_p_value
+[1] 0.5479334
+
+$AIC_Comparison
+       df      AIC
+model0  1 144.4917
+model1  2 138.2286
+model2  3 133.4326
+model3  4 135.0716
+

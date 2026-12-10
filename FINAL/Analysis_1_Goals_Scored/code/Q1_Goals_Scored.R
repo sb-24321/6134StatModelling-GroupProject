@@ -596,6 +596,27 @@ plot(
 par(old_par)
 dev.off()
 
+# Normal Q-Q plot of deviance residuals
+# Used as an additional diagnostic check.
+# Poisson regression does not require normally distributed residuals.
+
+png(
+  filename = file.path(out_dir, "qq_diagnostic.png"),
+  width = 800,
+  height = 700
+)
+
+old_par <- par(no.readonly = TRUE)
+
+plot(
+  selected_model,
+  which = 2,
+  main = "Normal Q-Q plot of deviance residuals"
+)
+
+par(old_par)
+dev.off()
+
 # Pearson residuals against opponent rank
 png(
   filename = file.path(
