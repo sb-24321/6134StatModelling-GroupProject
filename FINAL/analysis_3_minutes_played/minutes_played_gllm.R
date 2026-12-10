@@ -18,7 +18,9 @@ players$position <- factor(players$position)
 players$team <- factor(players$team)
 
 # Ensure all candidate models use the same observations
-players <- na.omit(players)
+# CHANGED: only drop rows with missing values in the columns the model uses
+players <- na.omit(players[, c("minutes_played", "training_load",
+                               "age", "position", "team")])
 
 options(na.action = "na.fail")
 
@@ -34,21 +36,17 @@ cat("\n===== SATURATED MODEL =====\n")
 print(summary(m_full))
 
 # 4. All-subsets regression
-# Training load is retained in every model.
-# Hierarchy constraints ensure interactions are
-# only included with their lower-order terms.
+# CHANGED: training load, age and position are retained in every model,
+# because the research question requires adjusting for them.
+# Selection is only over the interaction terms.
+# CHANGED: subset rules removed. dredge() already makes sure interactions
+# are only included with their lower-order terms, and the old rules
+# wrongly stopped position being included without age.
 
 model_selection <- dredge(
   m_full,
   rank = "AICc",
-  fixed = "training_load",
-  subset =
-    dc(training_load, age) &
-    dc(training_load, position) &
-    dc(age, position) &
-    dc(training_load:age, training_load:position) &
-    dc(training_load:age, age:position) &
-    dc(training_load:position, age:position),
+  fixed = c("training_load", "age", "position"),
   trace = TRUE
 )
 
@@ -80,13 +78,29 @@ print(length(competitive_models))
 
 # 8. Model averaging (if multiple competitive models)
 if (length(competitive_models) > 1) {
-
+  
   averaged_model <- model.avg(competitive_models)
-
+  
   cat("\n===== MODEL AVERAGING =====\n")
   print(summary(averaged_model))
-
+  
 }
+
+# ADDED: overall likelihood-ratio test for position (ML fits)
+m_with_pos <- lmer(
+  minutes_played ~ training_load + age + position + (1 | team),
+  data = players,
+  REML = FALSE
+)
+
+m_no_pos <- lmer(
+  minutes_played ~ training_load + age + (1 | team),
+  data = players,
+  REML = FALSE
+)
+
+cat("\n===== OVERALL TEST OF POSITION =====\n")
+print(anova(m_no_pos, m_with_pos))
 
 # 9. Refit selected model using REML
 # Extract selected fixed-effect formula
@@ -128,15 +142,6 @@ print(VarCorr(m_final))
 cat("\n===== FINAL MODEL FORMULA =====\n")
 print(formula(m_final))
 
-# 16. Print final model statistics 
-print(summary(m_final))
-
-# 95% confidence intervals
-print(confint(m_final, method = "Wald"))
-
-# Intraclass correlation coefficient
-print(icc(m_final))
-
 # Create output directory if needed
 dir.create(
   "./FINAL/analysis_3_minutes_played",
@@ -154,7 +159,6 @@ png(
 
 tryCatch(
   print(check_model(m_final)),
-  finally = dev.off()
-)
+  finally = de
 
 
