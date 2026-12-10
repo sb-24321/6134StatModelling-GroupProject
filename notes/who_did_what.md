@@ -18,3 +18,4 @@ These notes are a quick reference to the major actions performed by project memb
 | Written code for and completed analysis for Question 3,  | Sami | 1/12/26 |
 | Fitted logistic regression for Question 2: tested training load form and two interactions, carried out backward elimination by likelihood-ratio test to the final model (age, training load, previous injuries), checked a club random effect, and produced odds ratios with confidence intervals, the odds ratio plot and fitted probabilities. Pushed script and outputs to the repository. | Ali | 07/12/26 |
 | Made amendments to the question 3 code and analysis| Joy | 10/12/26 |
+| Began writing up Analysis 2 : introduction, model selection paragraph| Ali | 10/12/26 |
