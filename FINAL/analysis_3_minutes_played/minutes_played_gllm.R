@@ -160,5 +160,6 @@ png(
 tryCatch(
   print(check_model(m_final)),
   finally = de
+)
 
 
