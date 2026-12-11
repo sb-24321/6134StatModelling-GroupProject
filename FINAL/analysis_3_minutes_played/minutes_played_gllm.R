@@ -149,8 +149,8 @@ cat("\n===== MODEL DIAGNOSTICS =====\n")
 # 15. Save diagnostic plots
 png(
   filename = "./FINAL/analysis_3_minutes_played/model_diagnostics.png",
-  width = 5000,
-  height = 5000,
+  width = 2500,
+  height = 2500,
   res = 300
 )
 
