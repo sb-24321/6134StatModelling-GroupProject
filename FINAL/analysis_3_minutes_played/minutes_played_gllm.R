@@ -36,12 +36,6 @@ cat("\n===== SATURATED MODEL =====\n")
 print(summary(m_full))
 
 # 4. All-subsets regression
-# CHANGED: training load, age and position are retained in every model,
-# because the research question requires adjusting for them.
-# Selection is only over the interaction terms.
-# CHANGED: subset rules removed. dredge() already makes sure interactions
-# are only included with their lower-order terms, and the old rules
-# wrongly stopped position being included without age.
 
 model_selection <- dredge(
   m_full,
