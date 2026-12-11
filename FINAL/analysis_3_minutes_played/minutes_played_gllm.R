@@ -138,7 +138,6 @@ print(VarCorr(m_final))
 cat("\n===== FINAL MODEL FORMULA =====\n")
 print(formula(m_final))
 
-# 15. Create and save model diagnostics
 # Create output directory
 dir.create(
   "./FINAL/analysis_3_minutes_played",
@@ -147,11 +146,11 @@ dir.create(
 )
 
 cat("\n===== MODEL DIAGNOSTICS =====\n")
-# Save diagnostic plots
+# 15. Save diagnostic plots
 png(
   filename = "./FINAL/analysis_3_minutes_played/model_diagnostics.png",
-  width = 3000,
-  height = 3000,
+  width = 5000,
+  height = 5000,
   res = 300
 )
 
