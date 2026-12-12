@@ -18,7 +18,6 @@ players$position <- factor(players$position)
 players$team <- factor(players$team)
 
 # Ensure all candidate models use the same observations
-# CHANGED: only drop rows with missing values in the columns the model uses
 players <- na.omit(players[, c("minutes_played", "training_load",
                                "age", "position", "team")])
 
