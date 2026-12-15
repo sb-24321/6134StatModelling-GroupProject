@@ -11,11 +11,12 @@ These notes are a quick reference to the major actions performed by project memb
 | Explored regression models in R using the matches dataset and dummy variables | Joy |22/10/26|
 | Provided guidance on cloning repository and using git on RStudio | Nahim | 22/10/26 |
 | Completed poisson regression, investigating goals scored/conceded and previous injuries | Nahim | 23/10/26 |
-| Explored the different variables and identified which are explanatory and which are repsonses and categorised them in terms of type of response, and identified potential models for them | Edson | 05/11/26 |
+| Explored the different variables and identified which are explanatory and which are responses and categorised them in terms of type of response, and identified potential models for them | Edson | 05/11/26 |
 | Explored contingency tables and log-linear model,home/away vs match result, and injury vs previous injuries and training load|Ali|12/11/26|
 | Built on the existing contingency tables R script by reviewing and extending the Week 8 and Week 9 analyses. | Nahim | 13/11/26 |
 |Led the investigation into Ashford United's goals scored research question, examining the association between opponent rank, match venue (home/away) and goals scored using Poisson regression. Conducted exploratory analysis, fitted and compared candidate models, and used likelihood-ratio tests as the primary model-selection method, with AIC as supplementary evidence. Selected the additive model containing opponent rank and venue, assessed goodness of fit and dispersion, examined residual diagnostics and influential observations, and conducted sensitivity analysis excluding Match 8. Also investigated a quadratic specification for opponent rank. Prepared the Question 1 written analysis and figure, and developed the supporting R code.| Nahim | 26/11/26|
-| Written code for and completed analysis for Question 3,  | Sami | 1/12/26 |
+|Investigated different GLLM models to use in the final report. In the end, question that related to the number of minutes played by a player arose. | Sami | 30/11/26 |
+| Written code for and completed analysis for Question 3.  | Sami | 1/12/26 |
 | Fitted logistic regression for Question 2: tested training load form and two interactions, carried out backward elimination by likelihood-ratio test to the final model (age, training load, previous injuries), checked a club random effect, and produced odds ratios with confidence intervals, the odds ratio plot and fitted probabilities. Pushed script and outputs to the repository. | Ali | 07/12/26 |
 | Made amendments to the question 3 code and analysis| Joy | 10/12/26 |
 | Began writing up Analysis 2 : introduction, model selection paragraph, Table 1| Ali | 10/12/26 |
