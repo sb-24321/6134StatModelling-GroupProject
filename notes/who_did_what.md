@@ -22,3 +22,4 @@ These notes are a quick reference to the major actions performed by project memb
 | Wrote the Analysis 2 model choice and justification, revised the model selection paragraph, and wrote the interpretation of the odds ratios and fitted probabilities | Ali | 11/12/26 |
 | Created the initial Group Contribution Summary document and drafted an entry outlining personal contributions to the project in accordance with the assessment brief.|Nahim| 11/12/26|
 | Prepared and tested a streamlined, reproducible R script for each analysis question for inclusion in the group's R code appendix. Confirmed that the scripts run successfully, allows the correct dataset to be selected and reproduces the reported results and figures.|Nahim|15/12/26|
+| Wrote the `Data` section of the final report, summarising both datasets and highlighting statistics important to the coming sections. | Sami | 15/12/26 |
