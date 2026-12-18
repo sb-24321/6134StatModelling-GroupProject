@@ -1,0 +1,6 @@
+"description","age","training_load","prev_injuries","age_c","load_c","prob","lower","upper"
+"Young, low load, no previous injuries",22,1,0,-0.6,-2,9.8,4.9,18.5
+"Average player",25,3,1,0,0,15.3,12.4,18.7
+"Older, low load, no previous injuries",30,2,0,1,-1,6.6,3.6,12
+"Young, high load, no previous injuries",22,4,0,-0.6,1,7.1,4.4,11.2
+"Older, high load, two previous injuries",30,4,2,1,1,48.9,38.9,59

@@ -24,3 +24,5 @@ These notes are a quick reference to the major actions performed by project memb
 | Created the initial Group Contribution Summary document and drafted an entry outlining personal contributions to the project in accordance with the assessment brief.|Nahim| 11/12/26|
 | Prepared and tested a streamlined, reproducible R script for each analysis question for inclusion in the group's R code appendix. Confirmed that the scripts run successfully, allows the correct dataset to be selected and reproduces the reported results and figures.|Nahim|15/12/26|
 | Wrote the `Data` section of the final report, summarising both datasets and highlighting statistics important to the coming sections. | Sami | 15/12/26 |
+| Wrote the executive summary for the group report | Ali | 17/12/26 |
+| Updated the Analysis 2 write-up for the final model with the age × training load interaction (model selection, final equation, interpretation and fitted probabilities), checked all figures against the R output, and labelled the earlier model's results in the R script | Ali | 18/12/26 |

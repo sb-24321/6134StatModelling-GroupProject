@@ -65,6 +65,10 @@ drop1(m3, test = "Chisq")
 # Final model from backward elimination
 m_final <- m3
 
+# Earlier final model (before the age x training load interaction was found).
+# The results from here down to Edson's section use this model and are kept as a record.
+# The final model with the interaction, used in the report, is further down this script.
+
 # Club random effect
 m_glmm <- glmer(injured ~ age5 + training_load + prev_injuries + (1 | team),
                 family = binomial, data = players)
