@@ -149,20 +149,31 @@ print(venue_summary)
 
 png(
   filename = file.path(out_dir, "exploratory_analysis.png"),
-  width = 1400,
-  height = 650
+  width = 1800,
+  height = 850,
+  res = 180
 )
 
 old_par <- par(no.readonly = TRUE)
 
 par(
   mfrow = c(1, 2),
-  mar = c(5, 5, 4, 2)
+  mar = c(5.5, 5.5, 4, 2),
+  cex.main = 1.15,
+  cex.lab = 1.1,
+  cex.axis = 1.0,
+  las = 1
 )
 
 common_ylim <- c(
   0,
   max(matches$goals_scored) + 1
+)
+
+# Colours used to distinguish home and away matches
+venue_colours <- c(
+  "Away" = "#0072B2",
+  "Home" = "#D55E00"
 )
 
 # Panel 1: Goals scored by venue
@@ -173,23 +184,65 @@ boxplot(
   xlab = "Venue",
   ylab = "Goals scored",
   main = "Goals scored by venue",
-  col = "grey90"
+  col = c("#0072B2", "#D55E00"),
+  border = "grey30",
+  cex.main = 1.15,
+  cex.lab = 1.1,
+  cex.axis = 1.0
 )
 
 # Panel 2: Goals scored against opponent rank
+# Different colours distinguish home and away matches.
 # Small horizontal jitter helps distinguish overlapping observations.
+
+set.seed(123)
+
+jittered_rank <- jitter(
+  matches$opponent_rank,
+  amount = 0.12
+)
+
 plot(
-  jitter(matches$opponent_rank, amount = 0.12),
+  jittered_rank,
   matches$goals_scored,
+  type = "n",
+  xlim = c(0.5, 24.5),
   ylim = common_ylim,
+  xaxt = "n",
   xlab = "Opponent rank (1 = strongest)",
   ylab = "Goals scored",
   main = "Goals scored by opponent rank",
-  pch = 19
+  cex.main = 1.15,
+  cex.lab = 1.1,
+  cex.axis = 1.0
+)
+
+axis(
+  1,
+  at = seq(1, 21, by = 4),
+  cex.axis = 1.0
+)
+
+points(
+  jittered_rank,
+  matches$goals_scored,
+  pch = 19,
+  col = venue_colours[as.character(matches$home_away)],
+  cex = 1.1
+)
+
+legend(
+  "topleft",
+  legend = c("Away", "Home"),
+  col = venue_colours[c("Away", "Home")],
+  pch = 19,
+  bty = "n",
+  cex = 1.0
 )
 
 par(old_par)
 dev.off()
+
 
 # Save descriptive statistics
 capture.output(
