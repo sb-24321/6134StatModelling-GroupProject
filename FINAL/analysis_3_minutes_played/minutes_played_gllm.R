@@ -18,7 +18,6 @@ players$position <- factor(players$position)
 players$team <- factor(players$team)
 
 # Ensure all candidate models use the same observations
-# CHANGED: only drop rows with missing values in the columns the model uses
 players <- na.omit(players[, c("minutes_played", "training_load",
                                "age", "position", "team")])
 
@@ -36,12 +35,6 @@ cat("\n===== SATURATED MODEL =====\n")
 print(summary(m_full))
 
 # 4. All-subsets regression
-# CHANGED: training load, age and position are retained in every model,
-# because the research question requires adjusting for them.
-# Selection is only over the interaction terms.
-# CHANGED: subset rules removed. dredge() already makes sure interactions
-# are only included with their lower-order terms, and the old rules
-# wrongly stopped position being included without age.
 
 model_selection <- dredge(
   m_full,
@@ -123,42 +116,38 @@ print(confint(m_final, method = "Wald"))
 cat("\n===== ICC =====\n")
 print(icc(m_final))
 
-# 12. Model diagnostics
-cat("\n===== MODEL DIAGNOSTICS =====\n")
-print(check_model(m_final))
-
-# 13. Final model fit statistics
+# 12. Final model fit statistics
 cat("\n===== FINAL MODEL AIC =====\n")
 print(AIC(m_final))
 
 cat("\n===== FINAL MODEL BIC =====\n")
 print(BIC(m_final))
 
-# 14. Random effects
+# 13. Random effects
 cat("\n===== RANDOM EFFECTS =====\n")
 print(VarCorr(m_final))
 
-# 15. Final selected formula
+# 14. Final selected formula
 cat("\n===== FINAL MODEL FORMULA =====\n")
 print(formula(m_final))
 
-# Create output directory if needed
+# Create output directory
 dir.create(
   "./FINAL/analysis_3_minutes_played",
   recursive = TRUE,
   showWarnings = FALSE
 )
 
-# Save diagnostic plots
+cat("\n===== MODEL DIAGNOSTICS =====\n")
+# 15. Save diagnostic plots
 png(
   filename = "./FINAL/analysis_3_minutes_played/model_diagnostics.png",
-  width = 3000,
-  height = 3000,
+  width = 2500,
+  height = 2500,
   res = 300
 )
 
-tryCatch(
-  print(check_model(m_final)),
-  finally = de
+print(check_model(m_final))
 
+dev.off()
 
