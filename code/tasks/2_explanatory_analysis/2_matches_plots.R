@@ -19,10 +19,13 @@ ggplot2::ggsave(plot=plot, filename='rank_against_conceded.png', path='./outputs
 
 # See how position number
 plot <- ggplot2::ggplot(data = matches) +
-  ggplot2::geom_bar(mapping = aes(goals_conceded, fill=home_away))
+  ggplot2::geom_bar(mapping = aes(goals_conceded, fill=home_away))+
+  ggplot2::labs(x = "Goals Conceded", y = "Count")
 ggplot2::ggsave(plot, filename = 'bar_conceded.png', path = './outputs/week_2/plots/matches')
 
-
-
-
+# See how position number
+plot <- ggplot2::ggplot(data = matches) +
+  ggplot2::geom_bar(mapping = aes(goals_scored, fill=home_away)) +
+  ggplot2::labs(x = "Goals Scored", y = "Count")
+ggplot2::ggsave(plot, filename = 'bar_scored.png', path = './outputs/week_2/plots/matches')
 
