@@ -26,3 +26,4 @@ These notes are a quick reference to the major actions performed by project memb
 | Wrote the `Data` section of the final report, summarising both datasets and highlighting statistics important to the coming sections. | Sami | 15/12/26 |
 | Wrote the executive summary for the group report | Ali | 17/12/26 |
 | Updated the Analysis 2 write-up for the final model with the age × training load interaction (model selection, final equation, interpretation and fitted probabilities), checked all figures against the R output, and labelled the earlier model's results in the R script | Ali | 18/12/26 |
+| Revised and restructured the Q2 write-up , refined model selection and interpretation. | Ali | 24/12/26 |
